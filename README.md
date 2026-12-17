@@ -1,23 +1,34 @@
 # LensPlay
 
+**[下载 DMG · 1.1](https://github.com/rainxue070428/LensPlay/releases/download/v1.1/LensPlay-1.1-arm64.dmg)**　[下载 ZIP](https://github.com/rainxue070428/LensPlay/releases/download/v1.1/LensPlay-1.1-arm64.zip)　[版本记录](CHANGELOG.md)　[English](docs/English.md)
+
+Apple 芯片 Mac · macOS 26 或更新版本 · [MIT](LICENSE)
+
 **把 Mac 上的游戏窗口或任意屏幕选区实时放大到全屏。** 当 CrossOver 游戏只能以窗口模式运行时，可以保留游戏原来的分辨率，让 LensPlay 负责全屏显示和鼠标坐标换算。
 
 LensPlay 1.1 使用 Swift、ScreenCaptureKit 和 Metal，主界面采用 macOS 原生 Liquid Glass。画面只在本机处理，不保存视频，不采集音频。
 
 ![LensPlay 主界面，可选择窗口或区域、画面比例、鼠标模式和退出快捷键](docs/LensPlay.png)
 
-## 从源码构建
+## 下载与安装
 
-需要 Apple 芯片 Mac、macOS 26 或更高版本，以及带 macOS 26 或更新 SDK 的 Xcode。构建脚本不依赖第三方库。
+1. 推荐下载上方的 **DMG**。打开后将 LensPlay 拖到「应用程序」，推出磁盘映像，再从「应用程序」启动。也可以下载 ZIP，解压后移动 LensPlay.app。两种格式任选一种即可，无需 Xcode。
+2. 更新前先退出旧版。只保留一份常用的应用副本，避免给不同路径的副本重复授权。
+3. 本版使用本机临时签名，没有 Developer ID 签名，未经 Apple 公证。首次打开可能出现开发者无法验证的提示。请先确认下载来源并核对校验值。仅在信任此应用时，按 [Apple 安全打开 App 指引](https://support.apple.com/zh-cn/102445) 在「系统设置 → 隐私与安全性」中对 LensPlay 单独选择「仍要打开」。校验不符或系统提示恶意软件时，请停止安装。
+
+<details>
+<summary>如何校验下载文件</summary>
+
+从 [GitHub 发布页](https://github.com/rainxue070428/LensPlay/releases/tag/v1.1) 下载 [SHA256SUMS.txt](https://github.com/rainxue070428/LensPlay/releases/download/v1.1/SHA256SUMS.txt)，与安装包放在同一目录。打开终端，进入下载目录，按实际下载的格式运行对应一行。
 
 ```sh
-git clone https://github.com/rainxue070428/LensPlay.git
-cd LensPlay
-./build.sh
-open build/LensPlay.app
+grep 'arm64.dmg$' SHA256SUMS.txt | shasum -a 256 -c -
+grep 'arm64.zip$' SHA256SUMS.txt | shasum -a 256 -c -
 ```
 
-构建脚本默认输出到 `build/LensPlay.app`，也可以把目标应用路径作为第一个参数传入。更新前请退出旧版。如果打算长期使用，建议把应用移到「应用程序」文件夹后再授权。
+文件名后显示 `OK` 表示该文件与清单一致。校验值无法替代开发者身份验证或 Apple 公证。
+
+</details>
 
 ## 第一次使用
 
@@ -45,7 +56,24 @@ open build/LensPlay.app
 - 游戏原生模式不修正绝对坐标，适合锁定视角的游戏。如果游戏自己绘制光标，同时又显示系统箭头，可在游戏设置里关闭软件光标。使用相对鼠标、直接读取硬件位置或限制鼠标范围的游戏可能与单指针映射不兼容。
 - 窗口模式会跟踪窗口位置。若窗口改变尺寸、被其他普通窗口遮挡或关闭，放大会停止。区域模式始终显示选定的屏幕位置，窗口移动后需重新框选。切换桌面、显示器配置变化或睡眠也会结束放大。
 - 屏幕采集和 Metal 显示可能引入少量延迟。受保护内容、独占渲染、某些鼠标捕获方式和不同 CrossOver 游戏的表现可能不同。若窗口模式画面黑屏、停住或漏掉弹窗，可先试框选区域。屏幕刘海仍会遮住相应位置的像素。
-- 此版本为本机临时签名，未经 Apple 公证。重新编译或移动后如权限失效，请在系统设置中重新选择对应的 LensPlay.app。若旧版同名条目已打开但新版仍提示未授权，请移除旧条目后用加号添加当前的 LensPlay.app，退出并重新打开。
+- 更新、重新编译或移动后如权限失效，请在系统设置中重新选择对应的 LensPlay.app。若旧版同名条目已打开但新版仍提示未授权，请移除旧条目后用加号添加当前的 LensPlay.app，退出并重新打开。
+
+## 卸载
+
+退出 LensPlay，在「系统设置 → 隐私与安全性」撤销录屏和辅助功能授权，然后将应用移到废纸篓。
+
+## 从源码构建
+
+需要 Apple 芯片 Mac、macOS 26 或更高版本，以及带 macOS 26 或更新 SDK 的 Xcode。构建脚本不依赖第三方库。
+
+```sh
+git clone https://github.com/rainxue070428/LensPlay.git
+cd LensPlay
+./build.sh
+open build/LensPlay.app
+```
+
+构建脚本默认输出到 `build/LensPlay.app`，也可以把目标应用路径作为第一个参数传入。更新前请退出旧版。如果打算长期使用，建议把应用移到「应用程序」文件夹后再授权。
 
 ## 测试
 
@@ -59,7 +87,9 @@ swiftc Sources/Geometry.swift Tests/GeometryTests.swift -o build/GeometryTests
 
 ## 反馈与贡献
 
-欢迎提交 [Issue](https://github.com/rainxue070428/LensPlay/issues) 或 Pull Request。报告兼容性问题时，请注明 macOS 版本、游戏名称、CrossOver 版本、画面比例、鼠标模式及复现步骤。如果附上截图，请先遮挡个人信息。
+[报告故障](https://github.com/rainxue070428/LensPlay/issues/new?template=bug.yml) · [提出建议](https://github.com/rainxue070428/LensPlay/issues/new?template=feature.yml) · [参与贡献与打包](CONTRIBUTING.md) · [隐私说明](docs/PRIVACY.md)
+
+报告兼容性问题时，请注明 macOS 版本、游戏名称、CrossOver 版本、画面比例、鼠标模式及复现步骤。如果附上截图，请先遮挡个人信息。
 
 ## 许可证
 

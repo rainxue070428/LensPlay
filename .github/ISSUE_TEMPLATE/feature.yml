@@ -1,0 +1,17 @@
+name: 功能建议
+description: 描述使用场景及希望改善的体验
+title: "[建议] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到了什么问题？
+      description: 请描述具体场景及目前的处理方式。
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 你希望 LensPlay 如何处理？
+    validations:
+      required: true

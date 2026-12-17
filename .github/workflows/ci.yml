@@ -1,0 +1,33 @@
+name: macOS
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Inspect toolchain
+        run: |
+          xcodebuild -version
+          xcrun --show-sdk-version
+          swift --version
+          plutil -lint Info.plist
+      - name: Build and verify Apple silicon app
+        run: |
+          ./build.sh
+          codesign --verify --strict --deep build/LensPlay.app
+          test "$(lipo -archs build/LensPlay.app/Contents/MacOS/LensPlay)" = arm64
+      - name: Test scaling and pointer mapping
+        run: |
+          swiftc Sources/Geometry.swift Tests/GeometryTests.swift -o build/GeometryTests
+          ./build/GeometryTests

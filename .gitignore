@@ -6,3 +6,6 @@ DerivedData/
 *.dSYM/
 *.xcuserstate
 xcuserdata/
+.venv/
+dist/
+__pycache__/
