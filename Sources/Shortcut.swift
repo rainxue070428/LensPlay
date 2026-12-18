@@ -35,6 +35,8 @@ struct Shortcut: Codable, Equatable {
 final class ExitKeys {
     private var handler: EventHandlerRef?
     private var keys: [EventHotKeyRef] = []
+    private var callbacks: [UInt32: () -> Void] = [:]
+    private var nextID: UInt32 = 0
     var onExit: (() -> Void)?
     init() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -44,22 +46,30 @@ final class ExitKeys {
             guard GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
                                     MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr,
                   id.signature == 0x4C504C59 else { return OSStatus(eventNotHandledErr) }
-            Unmanaged<ExitKeys>.fromOpaque(data).takeUnretainedValue().onExit?()
+            Unmanaged<ExitKeys>.fromOpaque(data).takeUnretainedValue().callbacks[id.id]?()
             return noErr
         }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), &handler)
     }
-    func add(_ shortcut: Shortcut) -> Bool {
+    func add(_ shortcut: Shortcut, action: (() -> Void)? = nil) -> Bool {
         guard handler != nil else { return false }
         var ref: EventHotKeyRef?
-        let id = EventHotKeyID(signature: 0x4C504C59, id: UInt32(keys.count+1))
+        nextID &+= 1
+        let id = EventHotKeyID(signature: 0x4C504C59, id: nextID)
         guard RegisterEventHotKey(shortcut.code, shortcut.flags, id, GetApplicationEventTarget(), 0, &ref) == noErr,
               let ref else { return false }
+        callbacks[nextID] = action ?? { [weak self] in self?.onExit?() }
         keys.append(ref)
         return true
+    }
+    func checkpoint() -> (Int, UInt32) { (keys.count, nextID) }
+    func rollback(_ mark: (Int,UInt32)) {
+        while keys.count > mark.0 { UnregisterEventHotKey(keys.removeLast()) }
+        callbacks = callbacks.filter { $0.key <= mark.1 }
     }
     func clear() {
         for key in keys { UnregisterEventHotKey(key) }
         keys.removeAll()
+        callbacks.removeAll()
     }
     deinit {
         clear()

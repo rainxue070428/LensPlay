@@ -7,21 +7,31 @@ final class Magnifier {
     let pointer: PointerMode
     let renderer: FrameRenderer
     let overlay: NSPanel
+    private let sourceCorrection: CGPoint
     private var mapping: PointerMapping?
     private var stream: SCStream?
+    private var hud: LiveCalibration?
+    var onMapped: ((PointerMapping, NSView) -> LiveCalibration?)?
     private var health: Timer?
     private var timeout: DispatchWorkItem?
     private var ended = false
     private var offset = CGPoint.zero
     var onEnd: ((String?) -> Void)?
 
-    init(_ target: Target, scaling: Scaling, pointer: PointerMode) throws {
+    init(_ target: Target, scaling: Scaling, pointer: PointerMode, profile: WindowProfile, centered: Bool, usePresetCorrection: Bool = true) throws {
         self.target = target
         self.pointer = pointer
         let screen = target.screen
         let size = screen.frame.size
-        renderer = try FrameRenderer(projection: Projection(source: target.rect, screen: size, mode: scaling),
-                                     size: size, scale: screen.backingScaleFactor)
+        let content = profile.content(in:target.rect,window:target.window != nil,centered:centered)
+        guard content.width >= 16, content.height >= 16 else {
+            throw LensError("裁切区域太小，请选取更大的范围或切回通用软件。")
+        }
+        let projection = Projection(source: target.rect, screen: size, mode: scaling, content: content)
+        sourceCorrection = usePresetCorrection
+            ? profile.pointerCorrection(for: projection, scaling: scaling, isWindow: target.window != nil)
+            : .zero
+        renderer = try FrameRenderer(projection: projection, size: size, scale: screen.backingScaleFactor)
         overlay = NSPanel(contentRect: screen.frame, styleMask: [.borderless,.nonactivatingPanel],
                           backing: .buffered, defer: false)
         overlay.isReleasedWhenClosed = false
@@ -84,8 +94,10 @@ final class Magnifier {
         timeout?.cancel()
         guard validate() else { return }
         if pointer == .arrow {
-            let mapping = PointerMapping(projection:renderer.projection, display:target.screen.quartz)
+            let mapping = PointerMapping(projection: renderer.projection, display: target.screen.quartz,
+                                         pid: target.pid, sourceCorrection: sourceCorrection)
             mapping.offset = offset
+            updateOrigins(mapping,orderedWindows())
             mapping.interrupted = { [weak self] in self?.onEnd?("鼠标映射已中断，请检查辅助功能权限。") }
             guard mapping.start() else {
                 onEnd?("请允许 LensPlay 使用辅助功能，或选择「游戏原生」。")
@@ -94,14 +106,28 @@ final class Magnifier {
             self.mapping = mapping
         }
         overlay.orderFrontRegardless()
+        if let mapping, let view = overlay.contentView { hud = onMapped?(mapping,view) }
         let health = Timer(timeInterval:0.25, repeats:true) { [weak self] _ in _ = self?.validate() }
         RunLoop.main.add(health, forMode:.common)
         self.health = health
     }
 
+    private func updateOrigins(_ mapping:PointerMapping,_ list:[[String:Any]]) {
+        guard let pid = target.pid else { return }
+        var origins = [Int:CGPoint]()
+        for entry in list where entry[kCGWindowOwnerPID as String] as? pid_t == pid {
+            guard let id = entry[kCGWindowNumber as String] as? Int,
+                  let origin = boundsOf(entry)?.origin else { continue }
+            origins[id] = origin
+        }
+        mapping.windowOrigins = origins
+    }
+
     private func validate() -> Bool {
-        guard let window = target.window else { return true }
+        if target.window == nil && mapping == nil { return true }
         let list = orderedWindows()
+        if let mapping { updateOrigins(mapping,list) }
+        guard let window = target.window else { return true }
         guard let i = list.firstIndex(where: { ($0[kCGWindowNumber as String] as? CGWindowID) == window.windowID }),
               let frame = boundsOf(list[i]) else { onEnd?(nil); return false }
         guard abs(frame.width-target.rect.width)<1, abs(frame.height-target.rect.height)<1, target.screen.quartz.contains(frame) else {
@@ -127,6 +153,8 @@ final class Magnifier {
     func stop() {
         guard !ended else { return }
         ended = true
+        hud?.stop()
+        hud = nil
         mapping?.stop()
         mapping = nil
         health?.invalidate()

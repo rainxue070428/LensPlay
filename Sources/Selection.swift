@@ -30,6 +30,8 @@ final class SelectionView: NSView {
     let screen: NSScreen
     let candidates: [SCWindow]
     let region: Bool
+    let profile: WindowProfile
+    let centered: Bool
     let shortcut: String
     let completion: (Target?) -> Void
     var origin: CGPoint?
@@ -40,9 +42,11 @@ final class SelectionView: NSView {
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    init(screen: NSScreen, windows: [SCWindow], region: Bool, shortcut: String, completion: @escaping (Target?) -> Void) {
+    init(screen: NSScreen, windows: [SCWindow], region: Bool, profile: WindowProfile, centered: Bool, shortcut: String, completion: @escaping (Target?) -> Void) {
         self.screen = screen
         self.candidates = windows
+        self.profile = profile
+        self.centered = centered
         self.region = region
         self.shortcut = shortcut
         self.completion = completion
@@ -101,7 +105,8 @@ final class SelectionView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.black.withAlphaComponent(0.43).setFill()
         bounds.fill()
-        if let box, !box.isEmpty {
+        let preview = box.flatMap { $0.isEmpty ? nil : profile.content(in:$0,window:!region,centered:centered) }
+        if let box = preview {
             // WindowServer routes clicks through pixels whose alpha is zero.
             NSColor.black.withAlphaComponent(0.025).setFill()
             box.fill(using: .copy)
@@ -115,8 +120,8 @@ final class SelectionView: NSView {
             }
         }
         let label = region ? "拖动框选，松开后放大" : (hover?.owningApplication?.applicationName ?? "点按要放大的窗口")
-        let dim = box.map { "  ·  \(Int($0.width)) × \(Int($0.height))" } ?? ""
-        let text = "\(error ?? (label + dim))     |     Esc 取消     \(shortcut) 退出全屏" as NSString
+        let dim = preview.map { "  ·  \(Int($0.width.rounded())) × \(Int($0.height.rounded())) pt" } ?? ""
+        let text = "\(error ?? (label + dim + (preview != nil && preview != box ? " · 已裁切" : "")))     |     Esc 取消     \(shortcut) 退出全屏" as NSString
         let attrs: [NSAttributedString.Key:Any] = [.font:NSFont.systemFont(ofSize:14,weight:.medium),.foregroundColor:NSColor.white]
         let size = text.size(withAttributes: attrs)
         let y = (box?.minY ?? 0) > 110 ? 56.0 : bounds.height-88

@@ -40,6 +40,74 @@ import CoreGraphics
                 }
             }
         }
-        print("PASS: stretch, fit, fill, cursor bounds and projection on 3 displays")
+        profiles()
+        calibration()
+        print("PASS: display scaling, window presets, title bars, UVs, pointer alignment and calibration")
+    }
+
+    static func profiles() {
+        func auto(_ w:Int, _ h:Int, window:Bool = true) -> CGRect {
+            WindowProfile.automatic.content(in:CGRect(x:-1500,y:-70,width:w,height:h),window:window,centered:false)
+        }
+        for (w,h) in [(640,400),(800,600),(1280,720),(1366,768),(544,416),(816,624),
+                      (400,300),(2160,3840),(3440,1440),(2560,1080)] {
+            let result = auto(w,h+32)
+            let expected = CGRect(x:-1500,y:-38,width:w,height:h)
+            precondition(result == expected)
+        }
+        for (w,h) in [(1280,800),(640,400),(640,480),(800,617),(800,653),(793,631),(320,253)] {
+            precondition(auto(w,h) == auto(w,h,window:false))
+        }
+        let frame = auto(800,632,window:false)
+        let classic = WindowProfile.classic
+        precondition(classic.content(in:frame,window:true,centered:false) == auto(800,632))
+        precondition(WindowProfile.desktop.content(in:frame,window:true,centered:false) == frame)
+        for window in [true,false] {
+            let centered = classic.content(in:frame,window:window,centered:window)
+            near(centered.midY,frame.midY)
+            near(centered.height,600)
+        }
+        for preset in WindowProfile.allCases {
+            for centered in [true,false] {
+                let crop = preset.content(in:frame,window:true,centered:centered)
+                near(crop.midX,frame.midX)
+                if centered && preset.isFixed { near(crop.midY,frame.midY) }
+                for scaling in Scaling.allCases {
+                    let map = Projection(source:frame,screen:CGSize(width:1470,height:956),mode:scaling,content:crop)
+                    let r = map.visibleSource
+                    let d = map.destination
+                    precondition(crop.insetBy(dx:-0.001,dy:-0.001).contains(r))
+                    let uv = map.uv
+                    near(CGFloat(uv.x),(r.minX-frame.minX)/frame.width)
+                    near(CGFloat(uv.y),(r.minY-frame.minY)/frame.height)
+                    near(CGFloat(uv.z),r.width/frame.width)
+                    near(CGFloat(uv.w),r.height/frame.height)
+                    for i in [0.01,0.5,0.99] {
+                        for j in [0.01,0.5,0.99] {
+                            let aim = CGPoint(x:d.minX+i*d.width,y:d.minY+j*d.height)
+                            let point = map.unproject(MouseCalibration().corrected(aim,in:d))
+                            near(point.x,r.minX+i*r.width)
+                            near(point.y,r.minY+j*r.height)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    static func calibration() {
+        let d = CGRect(x:100,y:50,width:800,height:600)
+        var c = MouseCalibration()
+        c.adjust(dx:10,dy:-2,gain:false)
+        c.adjust(dx:-20,dy:40,gain:true)
+        precondition(c.corrected(CGPoint(x:500,y:350),in:d) == CGPoint(x:510,y:348))
+        precondition(c.corrected(CGPoint(x:600,y:250),in:d) == CGPoint(x:600,y:228))
+        c.adjust(dx:-5000,dy:5000,gain:false)
+        c.adjust(dx:5000,dy:-5000,gain:true)
+        precondition(c == MouseCalibration(x:-500,y:500,horizontal:200,vertical:25))
+        let map = Projection(source:d,screen:d.size,mode:.fit)
+        let edge = map.unproject(c.corrected(.zero,in:map.destination))
+        near(edge.x,d.minX)
+        near(edge.y,d.maxY-1)
     }
 }

@@ -1,14 +1,22 @@
 # LensPlay
 
-**[下载 DMG · 1.1](https://github.com/rainxue070428/LensPlay/releases/download/v1.1/LensPlay-1.1-arm64.dmg)**　[下载 ZIP](https://github.com/rainxue070428/LensPlay/releases/download/v1.1/LensPlay-1.1-arm64.zip)　[版本记录](CHANGELOG.md)　[English](docs/English.md)
+**[下载 DMG · 1.2.3](https://github.com/rainxue070428/LensPlay/releases/download/v1.2.3/LensPlay-1.2.3-arm64.dmg)**　[下载 ZIP](https://github.com/rainxue070428/LensPlay/releases/download/v1.2.3/LensPlay-1.2.3-arm64.zip)　[版本记录](CHANGELOG.md)　[English](docs/English.md)
 
 Apple 芯片 Mac · macOS 26 或更新版本 · [MIT](LICENSE)
 
 **把 Mac 上的游戏窗口或任意屏幕选区实时放大到全屏。** 当 CrossOver 游戏只能以窗口模式运行时，可以保留游戏原来的分辨率，让 LensPlay 负责全屏显示和鼠标坐标换算。
 
-LensPlay 1.1 使用 Swift、ScreenCaptureKit 和 Metal，主界面采用 macOS 原生 Liquid Glass。画面只在本机处理，不保存视频，不采集音频。
+LensPlay 使用 Swift、ScreenCaptureKit 和 Metal，主界面采用 macOS 原生 Liquid Glass。画面只在本机处理，不保存视频，不采集音频。
 
 ![LensPlay 主界面，可选择窗口或区域、画面比例、鼠标模式和退出快捷键](docs/LensPlay.png)
+
+## 1.2.3
+
+单指针模式下，macOS 负责移动系统指针。LensPlay 在点击时换算落点，并在目标程序收到移动或拖动时换算窗口内坐标。系统指针位于原窗口之外时，部分游戏可能无法显示悬停高亮。
+
+单指针映射依据九种实测窗口规格提供可关闭的[窗口预设微调](docs/Calibration.md#窗口预设微调)。
+
+LensPlay 还支持[窗口适配预设和临时鼠标校准](docs/Calibration.md)。选择「单指针映射」，在主界面点「调整参数…」，或全屏按 **⌃⌥C** 调节。退出全屏后自动清空修正值。
 
 ## 下载与安装
 
@@ -19,7 +27,7 @@ LensPlay 1.1 使用 Swift、ScreenCaptureKit 和 Metal，主界面采用 macOS �
 <details>
 <summary>如何校验下载文件</summary>
 
-从 [GitHub 发布页](https://github.com/rainxue070428/LensPlay/releases/tag/v1.1) 下载 [SHA256SUMS.txt](https://github.com/rainxue070428/LensPlay/releases/download/v1.1/SHA256SUMS.txt)，与安装包放在同一目录。打开终端，进入下载目录，按实际下载的格式运行对应一行。
+从 [GitHub 发布页](https://github.com/rainxue070428/LensPlay/releases/tag/v1.2.3) 下载 [SHA256SUMS.txt](https://github.com/rainxue070428/LensPlay/releases/download/v1.2.3/SHA256SUMS.txt)，与安装包放在同一目录。打开终端，进入下载目录，按实际下载的格式运行对应一行。
 
 ```sh
 grep 'arm64.dmg$' SHA256SUMS.txt | shasum -a 256 -c -
@@ -81,9 +89,11 @@ open build/LensPlay.app
 mkdir -p build
 swiftc Sources/Geometry.swift Tests/GeometryTests.swift -o build/GeometryTests
 ./build/GeometryTests
+swiftc Sources/Geometry.swift Sources/PointerMapping.swift Tests/PointerMappingTests.swift -o build/PointerMappingTests
+./build/PointerMappingTests
 ```
 
-几何测试覆盖三种画面比例、横竖屏、负坐标和正反向坐标换算。另用独立测试窗口验证过窗口点选、区域框选、点击、拖动、焦点和退出快捷键。具体 CrossOver 游戏、外接显示器和长时间运行的帧率尚未验证。
+几何测试覆盖窗口适配、标题栏裁切、临时校准、三种缩放方式、横竖屏、负坐标和正反向坐标换算。另用独立测试窗口验证过窗口点选、区域框选、点击、拖动、焦点和退出快捷键。具体 CrossOver 游戏、外接显示器和长时间运行的帧率尚未验证。
 
 ## 反馈与贡献
 

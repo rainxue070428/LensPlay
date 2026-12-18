@@ -27,12 +27,14 @@ private struct ActionCard: View {
 
 struct Dashboard: View {
     @ObservedObject var model: Controller
+    @State private var editing = false
     var body: some View {
         ZStack {
             VStack(spacing:0) {
                 HStack {
-                    VStack(alignment:.leading,spacing:4) {
+                    HStack(alignment:.lastTextBaseline,spacing:9) {
                         Text("LensPlay").font(.system(size:27,weight:.bold,design:.rounded)).tracking(-1.1)
+                        Text(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "").font(.caption.weight(.medium)).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Button(action:model.permission) {
@@ -48,6 +50,19 @@ struct Dashboard: View {
                     ActionCard(region:true) { model.begin(region:true) }
                 }.disabled(model.busy)
                 VStack(spacing:0) {
+                    row("rectangle.inset.filled","窗口适配",model.profile.hint) {
+                        if model.profile.isFixed {
+                            Picker("裁切对齐",selection:$model.centered) {
+                                Text("贴底").tag(false)
+                                Text("居中").tag(true)
+                            }.labelsHidden().pickerStyle(.segmented).frame(width:115)
+                            .help("窗口有标题栏时选贴底，黑边对称时选居中。手动框选始终居中。")
+                        }
+                        Picker("窗口适配",selection:$model.profile) {
+                            ForEach(WindowProfile.allCases,id:\.self) { Text($0.name).tag($0) }
+                        }.labelsHidden().frame(width:210).controlSize(.large)
+                    }
+                    Divider()
                     row("aspectratio","画面比例",model.scaling.hint) {
                         Picker("",selection:$model.scaling) {
                             ForEach(Scaling.allCases,id:\.self) { Text($0.title).tag($0) }
@@ -61,6 +76,16 @@ struct Dashboard: View {
                         Picker("",selection:$model.pointer) {
                             ForEach(PointerMode.allCases,id:\.self) { Text($0.title).tag($0) }
                         }.labelsHidden().frame(width:140).controlSize(.large)
+                    }
+                    Divider()
+                    row("slider.horizontal.3","临时校准",model.pointer == .raw ? "请先选择单指针映射" :
+                        (model.calibration == MouseCalibration() ? "全屏按 \(model.calibrationKey) 微调，退出全屏后复原" : model.calibration.summary)) {
+                        Button(model.calibration == MouseCalibration() ? "调整参数…" : "已调整 · 编辑…") { editing = true }
+                            .buttonStyle(.glass).controlSize(.large).disabled(model.pointer == .raw)
+                            .popover(isPresented:$editing,arrowEdge:.trailing) {
+                                CalibrationEditor(value: $model.calibration, usePresetCorrection: $model.usePresetCorrection,
+                                                  key: model.calibrationKey)
+                            }
                     }
                     Divider()
                     row("keyboard","退出全屏","点按右侧按键，录制新的快捷键") {
@@ -80,7 +105,7 @@ struct Dashboard: View {
                     .font(.system(size:12)).foregroundStyle(model.note.isEmpty ? Color.primary.opacity(0.78) : Color.primary)
                     .multilineTextAlignment(.center).lineLimit(2).frame(height:46)
             }.padding(.horizontal,28).padding(.bottom,5)
-        }.frame(width:700,height:470)
+        }.frame(width:730,height:592)
     }
 
     func row<Control: View>(_ symbol:String,_ title:String,_ hint:String,@ViewBuilder control:()->Control) -> some View {
@@ -92,6 +117,6 @@ struct Dashboard: View {
             }
             Spacer(minLength:4)
             control()
-        }.frame(height:68)
+        }.frame(height:65)
     }
 }

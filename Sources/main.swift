@@ -14,7 +14,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(withTitle:"隐藏 LensPlay",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
         appMenu.addItem(withTitle:"退出 LensPlay",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         NSApp.mainMenu = menu
-        let window = NSWindow(contentRect:NSRect(x:0,y:0,width:700,height:470),
+        let window = NSWindow(contentRect:NSRect(x:0,y:0,width:730,height:592),
                               styleMask:[.titled,.closable,.miniaturizable,.fullSizeContentView],backing:.buffered,defer:false)
         window.title = "LensPlay"
         window.titleVisibility = .hidden
@@ -25,7 +25,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
         window.isReleasedWhenClosed = false
         let host = NSHostingView(rootView:Dashboard(model:controller))
         host.safeAreaRegions = []
-        let glass = NSGlassEffectView(frame:NSRect(x:0,y:0,width:700,height:470))
+        let glass = NSGlassEffectView(frame:NSRect(x:0,y:0,width:730,height:592))
         glass.style = .regular
         glass.cornerRadius = 26
         host.frame = glass.bounds

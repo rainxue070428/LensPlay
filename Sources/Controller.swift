@@ -7,10 +7,19 @@ final class Controller: NSObject, ObservableObject, NSWindowDelegate {
         didSet { UserDefaults.standard.set(scaling.rawValue,forKey:"scaling") }
     }
     @Published var pointer = PointerMode(rawValue: UserDefaults.standard.string(forKey:"pointer") ?? "") ?? .arrow {
-        didSet { UserDefaults.standard.set(pointer.rawValue,forKey:"pointer") }
+        didSet { UserDefaults.standard.set(pointer.rawValue,forKey:"pointer"); if pointer == .raw { calibration = MouseCalibration() } }
     }
     @Published var shortcut = (try? JSONDecoder().decode(Shortcut.self, from: UserDefaults.standard.data(forKey:"key") ?? Data())) ?? .standard {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(shortcut),forKey:"key") }
+    }
+    @Published var profile: WindowProfile = .desktop
+    @Published var centered = false
+    @Published var calibration = MouseCalibration()
+    @Published var usePresetCorrection = UserDefaults.standard.object(forKey: "usePresetCorrection") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(usePresetCorrection, forKey: "usePresetCorrection") }
+    }
+    var calibrationKey: String {
+        (shortcut == .calibrate ? Shortcut.alternateCalibration : .calibrate).display
     }
     @Published var canMap = AXIsProcessTrusted()
     @Published var allowed = CGPreflightScreenCaptureAccess()
@@ -127,7 +136,7 @@ final class Controller: NSObject, ObservableObject, NSWindowDelegate {
                 }.sorted { (order.firstIndex(of:$0.windowID) ?? .max) < (order.firstIndex(of:$1.windowID) ?? .max) }
                 if windows.isEmpty && !region { throw LensError("没有可选窗口，请先打开游戏。") }
                 for screen in NSScreen.screens {
-                    let view = SelectionView(screen:screen, windows:windows, region:region, shortcut:shortcut.display) { [weak self] target in
+                    let view = SelectionView(screen:screen, windows:windows, region:region, profile:profile, centered:centered, shortcut:shortcut.display) { [weak self] target in
                         guard let self, self.token == id else { return }
                         self.dismissPicker()
                         guard let target else { self.finish(); return }
@@ -163,7 +172,16 @@ final class Controller: NSObject, ObservableObject, NSWindowDelegate {
                 }
                 try await Task.sleep(nanoseconds:180_000_000)
                 guard token == id else { return }
-                let lens = try Magnifier(target,scaling:scaling,pointer:pointer)
+                let lens = try Magnifier(target, scaling: scaling, pointer: pointer, profile: profile,
+                                         centered: centered, usePresetCorrection: usePresetCorrection)
+                lens.onMapped = { [weak self] mapping, view in
+                    guard let self, self.token == id else { return nil }
+                    mapping.calibration = self.calibration
+                    self.calibration = MouseCalibration()
+                    let hud = LiveCalibration(keys:self.keys,panel:view,mapping:mapping)
+                    hud.start(exit:self.shortcut)
+                    return hud
+                }
                 self.session = lens
                 lens.onEnd = { [weak self] msg in
                     guard let self, self.token == id else { return }
@@ -180,9 +198,9 @@ final class Controller: NSObject, ObservableObject, NSWindowDelegate {
     }
     func finish(_ message: String? = nil, activate: Bool = true) {
         token = UUID()
-        keys.clear()
         dismissPicker()
         session?.stop()
+        keys.clear()
         session = nil
         busy = false
         note = message ?? ""

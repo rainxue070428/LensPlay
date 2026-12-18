@@ -2,9 +2,11 @@
 
 Magnify a game window or any rectangular area to full screen on the same display. LensPlay uses ScreenCaptureKit and Metal, with a native Liquid Glass interface. It works independently of CrossOver. Compatibility varies by game.
 
-**Apple silicon · macOS 26 or later · [Download DMG](https://github.com/rainxue070428/LensPlay/releases/download/v1.1/LensPlay-1.1-arm64.dmg) · [ZIP and SHA-256 checksums](https://github.com/rainxue070428/LensPlay/releases/tag/v1.1) · [中文](../README.md)**
+**Apple silicon · macOS 26 or later · [Download DMG](https://github.com/rainxue070428/LensPlay/releases/download/v1.2.3/LensPlay-1.2.3-arm64.dmg) · [ZIP and SHA-256 checksums](https://github.com/rainxue070428/LensPlay/releases/tag/v1.2.3) · [中文](../README.md)**
 
-The app UI is in Chinese. Version 1.1 is ad hoc signed and has not been notarized by Apple. If macOS cannot verify the developer, check the download source and checksum and review [Apple’s guidance](https://support.apple.com/en-us/102445). Do not proceed if the checksum differs or macOS detects malware.
+Version 1.2.3 includes [window presets and temporary calibration](Calibration.md). Choose 单指针映射 and press Control + Option + C in full screen. Use arrows to adjust the click position, Option + arrows for larger steps, Shift + arrows for scale, and 0 to reset. Press the same shortcut to resume play. Corrections expire when you exit full screen.
+
+The app UI is in Chinese. Version 1.2.3 is ad hoc signed and has not been notarized by Apple. If macOS cannot verify the developer, check the download source and checksum and review [Apple’s guidance](https://support.apple.com/en-us/102445). Do not proceed if the checksum differs or macOS detects malware.
 
 1. Open the DMG and drag LensPlay to Applications. Eject the disk and launch the installed copy.
 2. Allow Screen Recording in System Settings. Video stays on your Mac. LensPlay does not record audio, save captured frames to disk or send them to a server.

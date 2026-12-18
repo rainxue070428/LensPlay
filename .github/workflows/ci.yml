@@ -31,3 +31,5 @@ jobs:
         run: |
           swiftc Sources/Geometry.swift Tests/GeometryTests.swift -o build/GeometryTests
           ./build/GeometryTests
+          swiftc Sources/Geometry.swift Sources/PointerMapping.swift Tests/PointerMappingTests.swift -o build/PointerMappingTests
+          ./build/PointerMappingTests
